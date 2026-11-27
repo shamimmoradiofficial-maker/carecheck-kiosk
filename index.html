@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareCheck — Interactive Medical Kiosk Prototype</title>
+  <style>
+    :root {
+      --primary: #2E5B44;
+      --primary-light: #3d7558;
+      --bg: #F4F6F4;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --accent: #0EA5E9;
+      --danger: #DC2626;
+      --success: #16A34A;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .kiosk-shell {
+      width: 100%;
+      max-width: 820px;
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.08);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .topbar {
+      background: var(--primary);
+      color: white;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+    .lang-switch button {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .lang-switch button.active { background: white; color: var(--primary); }
+    .progress-bar {
+      height: 6px;
+      background: #E2E8F0;
+      width: 100%;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary-light);
+      width: 20%;
+      transition: width 0.3s ease;
+    }
+    .content { padding: 36px 32px; min-height: 430px; display: flex; flex-direction: column; justify-content: space-between; }
+    .step { display: none; animation: fadeIn 0.25s ease; }
+    .step.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    h1 { font-size: 1.7rem; color: var(--primary); margin-bottom: 10px; }
+    p.subtitle { color: var(--muted); font-size: 1.02rem; margin-bottom: 24px; line-height: 1.5; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .option-card {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #FAFAFA;
+    }
+    .option-card:hover, .option-card.selected {
+      border-color: var(--primary);
+      background: #F0F7F4;
+    }
+    .option-card h3 { font-size: 1.1rem; margin-bottom: 6px; color: var(--text); }
+    .option-card span { font-size: 0.9rem; color: var(--muted); }
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .chip {
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: white;
+      cursor: pointer;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+    .chip.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .pain-scale { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pain-btn {
+      width: 48px; height: 48px; border-radius: 12px; border: 1.5px solid var(--border);
+      font-weight: 700; font-size: 1.05rem; cursor: pointer; background: white;
+    }
+    .pain-btn.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      margin-top: 24px;
+    }
+    .btn {
+      padding: 13px 26px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-secondary { background: #E2E8F0; color: var(--text); }
+    .summary-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      line-height: 1.8;
+    }
+    .ticket-badge {
+      display: inline-block;
+      background: #DCFCE7;
+      color: var(--success);
+      font-weight: 800;
+      font-size: 1.5rem;
+      padding: 10px 22px;
+      border-radius: 14px;
+      margin: 14px 0;
+    }
+    .footer-note {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="kiosk-shell">
+    <div class="topbar">
+      <div class="brand">🏥 CareCheck <span style="font-weight:400;font-size:0.9rem;opacity:0.85;">| Self-Check-In Kiosk</span></div>
+      <div class="lang-switch">
+        <button id="btn-en" class="active" onclick="setLang('en')">EN</button>
+        <button id="btn-de" onclick="setLang('de')">DE</button>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+    <div class="content">
+      <!-- STEP 1 -->
+      <div class="step active" id="step-1">
+        <h1 data-en="Welcome to CareCheck" data-de="Willkommen bei CareCheck">Welcome to CareCheck</h1>
+        <p class="subtitle" data-en="Fast, accessible patient self-check-in & pre-consultation anamnesis prototype." data-de="Schneller, barrierefreier Patienten-Check-in & Anamnese-Prototyp.">Fast, accessible patient self-check-in & pre-consultation anamnesis prototype.</p>
+        <div class="grid-2">
+          <div class="option-card selected" onclick="selectVisitType(this, 'Scheduled Appointment')">
+            <h3 data-en="📅 Scheduled Appointment" data-de="📅 Vereinbarter Termin">📅 Scheduled Appointment</h3>
+            <span data-en="I already have a booked consultation time." data-de="Ich habe bereits einen festen Termin.">I already have a booked consultation time.</span>
+          </div>
+          <div class="option-card" onclick="selectVisitType(this, 'Acute / Walk-in Visit')">
+            <h3 data-en="🩺 Acute / Walk-in Visit" data-de="🩺 Akutsprechstunde">🩺 Acute / Walk-in Visit</h3>
+            <span data-en="I need medical assessment without a prior booking." data-de="Ich benötige eine akute Untersuchung ohne Termin.">I need medical assessment without a prior booking.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="step" id="step-2">
+        <h1 data-en="Patient Identification" data-de="Patientenidentifikation">Patient Identification</h1>
+        <p class="subtitle" data-en="Please verify your basic details or simulate an eGK health card scan." data-de="Bitte geben Sie Ihre Basisdaten ein oder simulieren Sie das Einlesen der Gesundheitskarte.">Please verify your basic details or simulate an eGK health card scan.</p>
+        <div class="form-group">
+          <button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:14px;" onclick="fillDemoCard()" data-en="💳 Simulate Health Insurance Card (eGK) Scan" data-de="💳 Elektronische Gesundheitskarte (eGK) einlesen">💳 Simulate Health Insurance Card (eGK) Scan</button>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label data-en="Full Name" data-de="Vollständiger Name">Full Name</label>
+            <input type="text" id="patientName" placeholder="e.g., Anna Weber" />
+          </div>
+          <div class="form-group">
+            <label data-en="Date of Birth" data-de="Geburtsdatum">Date of Birth</label>
+            <input type="date" id="patientDob" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label data-en="Insurance Type" data-de="Versicherungsart">Insurance Type</label>
+          <select id="insuranceType">
+            <option value="Public (GKV)">Public Health Insurance (GKV)</option>
+            <option value="Private (PKV)">Private Health Insurance (PKV)</option>
+            <option value="Self-Pay">Self-Pay</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="step" id="step-3">
+        <h1 data-en="Symptoms & Reason for Visit" data-de="Symptome & Besuchsgrund">Symptoms & Reason for Visit</h1>
+        <p class="subtitle" data-en="Select all symptoms that currently apply to help prepare your physician." data-de="Wählen Sie alle aktuellen Beschwerden aus, um das Arztgespräch vorzubereiten.">Select all symptoms that currently apply to help prepare your physician.</p>
+        <div class="form-group">
+          <label data-en="Primary Symptoms" data-de="Hauptsymptome">Primary Symptoms</label>
+          <div class="chips" id="symptomChips">
+            <div class="chip" onclick="toggleChip(this)">Headache / Migraine</div>
+            <div class="chip" onclick="toggleChip(this)">Fever / Chills</div>
+            <div class="chip" onclick="toggleChip(this)">Fatigue / Dizziness</div>
+            <div class="chip" onclick="toggleChip(this)">Respiratory / Cough</div>
+            <div class="chip" onclick="toggleChip(this)">Musculoskeletal Pain</div>
+            <div class="chip" onclick="toggleChip(this)">Sleep / Stress Issues</div>
+            <div class="chip" onclick="toggleChip(this)">Prescription / Follow-up</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label data-en="Current Discomfort / Pain Level (0 = None, 10 = Severe)" data-de="Aktuelle Schmerzintensität (0 = Keine, 10 = Sehr stark)">Current Discomfort / Pain Level (0 = None, 10 = Severe)</label>
+          <div class="pain-scale" id="painScale"></div>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="step" id="step-4">
+        <h1 data-en="Review & Confirm Check-In" data-de="Überprüfung & Bestätigung">Review & Confirm Check-In</h1>
+        <p class="subtitle" data-en="Please review your digital intake summary before submitting." data-de="Bitte überprüfen Sie Ihre Angaben vor dem Abschließen.">Please review your digital intake summary before submitting.</p>
+        <div class="summary-box" id="summaryBox"></div>
+      </div>
+
+      <!-- STEP 5 -->
+      <div class="step" id="step-5" style="text-align:center;">
+        <h1 data-en="Check-In Completed!" data-de="Check-in erfolgreich!">Check-In Completed!</h1>
+        <p class="subtitle" data-en="Your structured anamnesis summary has been securely transmitted to the care team." data-de="Ihre strukturierte Anamnese wurde sicher an das Praxisteam übermittelt.">Your structured anamnesis summary has been securely transmitted to the care team.</p>
+        <div class="ticket-badge">Queue Token: #A-14</div>
+        <p style="color:var(--muted);max-width:480px;margin:0 auto 20px;" data-en="Estimated waiting time: ~10 minutes. Please take a seat in Waiting Area B." data-de="Geschätzte Wartezeit: ca. 10 Minuten. Bitte nehmen Sie im Wartebereich B Platz.">Estimated waiting time: ~10 minutes. Please take a seat in Waiting Area B.</p>
+        <button class="btn btn-secondary" onclick="resetKiosk()" data-en="Start New Patient Session" data-de="Neuen Check-in starten">Start New Patient Session</button>
+      </div>
+
+      <div class="nav-footer" id="navFooter">
+        <button class="btn btn-secondary" id="prevBtn" onclick="changeStep(-1)" style="visibility:hidden;" data-en="← Back" data-de="← Zurück">← Back</button>
+        <button class="btn btn-primary" id="nextBtn" onclick="changeStep(1)" data-en="Continue →" data-de="Weiter →">Continue →</button>
+      </div>
+    </div>
+  </div>
+  <div class="footer-note">CareCheck UX Prototype • Designed by Shamim Moradi (M.Sc. Engineering of Socio-Technical Systems)</div>
+
+  <script>
+    let currentStep = 1;
+    let visitType = "Scheduled Appointment";
+    let painLevel = 3;
+    let lang = "en";
+
+    const painContainer = document.getElementById("painScale");
+    for (let i = 0; i <= 10; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pain-btn" + (i === painLevel ? " selected" : "");
+      btn.textContent = i;
+      btn.onclick = () => {
+        painLevel = i;
+        document.querySelectorAll(".pain-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+      };
+      painContainer.appendChild(btn);
+    }
+
+    function setLang(l) {
+      lang = l;
+      document.getElementById("btn-en").classList.toggle("active", l === "en");
+      document.getElementById("btn-de").classList.toggle("active", l === "de");
+      document.querySelectorAll("[data-en]").forEach(el => {
+        el.textContent = el.getAttribute("data-" + l);
+      });
+    }
+
+    function selectVisitType(el, type) {
+      visitType = type;
+      document.querySelectorAll(".option-card").forEach(c => c.classList.remove("selected"));
+      el.classList.add("selected");
+    }
+
+    function toggleChip(el) {
+      el.classList.toggle("selected");
+    }
+
+    function fillDemoCard() {
+      document.getElementById("patientName").value = "Lukas Meyer";
+      document.getElementById("patientDob").value = "1994-06-15";
+      document.getElementById("insuranceType").value = "Public (GKV)";
+    }
+
+    function changeStep(dir) {
+      if (currentStep === 2 && dir === 1) {
+        const name = document.getElementById("patientName").value.trim();
+        if (!name) document.getElementById("patientName").value = "Guest Patient";
+      }
+      currentStep += dir;
+      if (currentStep < 1) currentStep = 1;
+      if (currentStep > 5) currentStep = 5;
+
+      document.querySelectorAll(".step").forEach(s => s.classList.remove("active"));
+      document.getElementById("step-" + currentStep).classList.add("active");
+      document.getElementById("progress").style.width = (currentStep * 20) + "%";
+
+      document.getElementById("prevBtn").style.visibility = currentStep > 1 && currentStep < 5 ? "visible" : "hidden";
+      document.getElementById("navFooter").style.display = currentStep === 5 ? "none" : "flex";
+
+      if (currentStep === 4) {
+        const name = document.getElementById("patientName").value || "Guest Patient";
+        const dob = document.getElementById("patientDob").value || "Not specified";
+        const ins = document.getElementById("insuranceType").value;
+        const symptoms = Array.from(document.querySelectorAll(".chip.selected")).map(c => c.textContent);
+        document.getElementById("summaryBox").innerHTML = `
+          <strong>Visit Type:</strong> ${visitType}<br/>
+          <strong>Patient Name:</strong> ${name}<br/>
+          <strong>Date of Birth:</strong> ${dob}<br/>
+          <strong>Insurance:</strong> ${ins}<br/>
+          <strong>Reported Symptoms:</strong> ${symptoms.length ? symptoms.join(", ") : "Routine / General check-up"}<br/>
+          <strong>Pain / Discomfort Score:</strong> ${painLevel} / 10
+        `;
+      }
+    }
+
+    function resetKiosk() {
+      currentStep = 1;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+      document.getElementById("patientName").value = "";
+      document.getElementById("patientDob").value = "";
+      changeStep(0);
+    }
+  </script>
+</body>
+</html>
